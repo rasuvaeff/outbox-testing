@@ -1,0 +1,345 @@
+{
+    "SaveDropsAggregate": {
+        "a saved message is read back unchanged": "getById() after save(), aggregateId: expected \"order-7\", got null",
+        "saving the same id replaces the message": "getById() after a second save() of the same id, aggregateId: expected \"order-2\", got null",
+        "saveBatch records every message": "getById() after saveBatch(), aggregateId: expected \"order-1\", got null",
+        "requeue returns a failed message to pending": "getById() after requeue(), aggregateId: expected \"order-1\", got null",
+        "deleteByAggregate deletes the messages of the given aggregates": "deleteByAggregate() with a type filter: expected 1, got 0",
+        "a message erased while claimed does not come back": "deleteByAggregate() of claimed messages: expected 4, got 0"
+    },
+    "SaveClampsPriority": {
+        "a saved message is read back unchanged": "getById() after save() of a message without optional fields, priority: expected -3, got 0",
+        "claimReady hands out higher priority first, then the oldest": "claimReady() order: expected [\"m-urgent-old\",\"m-urgent-new\",\"m-old\",\"m-new\",\"m-low\"], got [\"m-urgent-old\",\"m-urgent-new\",\"m-low\",\"m-old\",\"m-new\"]"
+    },
+    "SaveBatchRejectsEmpty": {
+        "saveBatch records every message": "LogicException: INSERT INTO outbox VALUES: syntax error"
+    },
+    "FindIgnoresStatus": {
+        "findPending lists pending messages in claim order without claiming them": "findPending(): expected [\"m-b\",\"m-a\",\"m-c\"], got [\"m-b\",\"m-a\",\"m-failed\",\"m-c\"]",
+        "a claimed message is processing and is not claimed twice": "findPending() after claimReady(): expected [], got [\"m-1\"]",
+        "markPublished acknowledges the message": "findPending() after markPublished(): expected [], got [\"m-1\"]",
+        "findFailed lists failed messages in claim order": "findFailed(): expected [\"m-b\",\"m-a\",\"m-c\"], got [\"m-b\",\"m-a\",\"m-pending\",\"m-c\"]",
+        "deleteByStatus deletes one status, optionally by age": "findFailed() after deleteByStatus() with an age: expected [\"m-failed-new\"], got [\"m-pending\",\"m-failed-new\"]"
+    },
+    "ClaimHandsOutPendingCopy": {
+        "a claimed message is processing and is not claimed twice": "status of the claimed copy: expected processing, got pending",
+        "release under a lost claim changes nothing": "getById() after release() under a lost claim, status: expected pending, got processing",
+        "markFailed under a lost claim changes nothing": "getById() after markFailed() under a lost claim, status: expected pending, got processing",
+        "requeue leaves a message that is not failed": "getById() after the refused requeue() of a claimed message, status: expected pending, got processing"
+    },
+    "ClaimTakesProcessing": {
+        "claimReady honours the limit": "the next claimReady(): expected [\"m-3\"], got [\"m-1\",\"m-2\"]",
+        "claimReady honours the type filter": "claimReady() for the remaining type: expected [\"m-created\"], got [\"m-created\",\"m-paid\",\"m-shipped\"]",
+        "a claimed message is processing and is not claimed twice": "a second claimReady(): expected [], got [\"m-1\"]",
+        "every claim carries its own token": "the second claimReady(): expected [\"m-2\"], got [\"m-1\"]",
+        "claimReady skips a message still waiting for its next attempt": "claimReady() with a threshold equal to the last attempt: expected [\"m-waiting\"], got [\"m-waiting\",\"m-fresh\"]",
+        "findStaleClaims lists claims older than the threshold": "the second claimReady(): expected [\"m-early\"], got [\"m-late\"]",
+        "releaseStaleClaims returns stale claims to pending without spending an attempt": "the second claimReady(): expected [\"m-3\"], got [\"m-1\"]"
+    },
+    "ClaimTakesPublished": {
+        "markPublished acknowledges the message": "claimReady() after markPublished(): expected [], got [\"m-1\"]",
+        "markPublishedBatch acknowledges every message with its own attempts": "claimReady() after markPublishedBatch(): expected [\"m-other\"], got [\"m-1\",\"m-2\",\"m-3\",\"m-other\"]",
+        "a published message stays published": "claimReady() after late writes to a published message: expected [], got [\"m-1\"]"
+    },
+    "ClaimTakesFailed": {
+        "markFailed records the failure": "claimReady() after markFailed(): expected [], got [\"m-1\"]"
+    },
+    "ReleasePublished": {
+        "a published message stays published": "release() of a published message: expected false, got true"
+    },
+    "ReleaseSettlesWholeClaim": {
+        "an outcome touches only its own message": "statuses after release() of one claimed message: expected [\"pending\",\"processing\",\"processing\",\"processing\",\"pending\",\"pending\"], got [\"pending\",\"pending\",\"pending\",\"pending\",\"pending\",\"pending\"]"
+    },
+    "MarkFailedSettlesWholeClaim": {
+        "an outcome touches only its own message": "statuses after markFailed() of one claimed message: expected [\"pending\",\"failed\",\"processing\",\"processing\",\"pending\",\"pending\"], got [\"pending\",\"failed\",\"failed\",\"failed\",\"pending\",\"pending\"]"
+    },
+    "MarkFailedTokenlessFailsEveryPending": {
+        "an outcome touches only its own message": "statuses after markFailed() of one message without a claim: expected [\"pending\",\"failed\",\"processing\",\"processing\",\"failed\",\"pending\"], got [\"failed\",\"failed\",\"processing\",\"processing\",\"failed\",\"failed\"]"
+    },
+    "MarkPublishedSettlesWholeClaim": {
+        "an outcome touches only its own message": "statuses of the other messages after markPublished() of one: expected [\"pending\",\"failed\",\"processing\",\"failed\",\"pending\"], got [\"pending\",\"failed\",\"published\",\"failed\",\"pending\"]"
+    },
+    "ReleaseRefusedStillWrites": {
+        "saving a claimed message again drops the claim": "getById() after the refused release(), attempts: expected 0, got 1",
+        "release needs a claimed message": "getById() after the refused release(), attempts: expected 0, got 1",
+        "a worker write never creates a message": "getById() after release() of a missing message: message \"m-ghost\" is in the storage",
+        "release under a lost claim changes nothing": "getById() after release() under a lost claim, status: expected processing, got pending",
+        "a published message stays published": "markFailed() of a published message without a claim: expected false, got true",
+        "a worker whose claim was released as stale cannot release or fail": "getById() after the writes of a worker whose claim was released as stale, attempts: expected 0, got 1",
+        "a message erased while claimed does not come back": "an erased message is back after a worker recorded its outcome: message \"m-release\" is in the storage"
+    },
+    "MarkFailedRefusedStillWrites": {
+        "markFailed without a claim fails only a pending message": "getById() after the refused markFailed(), attempts: expected 3, got 4",
+        "a worker write never creates a message": "getById() after markFailed() of a missing message: message \"m-ghost\" is in the storage",
+        "markFailed under a lost claim changes nothing": "getById() after markFailed() under a lost claim, status: expected processing, got failed",
+        "a published message stays published": "getById() of a published message after late writes, status: expected published, got failed",
+        "a worker whose claim was released as stale cannot release or fail": "getById() after the writes of a worker whose claim was released as stale, status: expected pending, got failed",
+        "a message erased while claimed does not come back": "an erased message is back after a worker recorded its outcome: message \"m-fail\" is in the storage"
+    },
+    "MarkFailedTokenlessAnyStatus": {
+        "markFailed without a claim fails only a pending message": "markFailed() of a message that is already failed: expected false, got true",
+        "a published message stays published": "markFailed() of a published message without a claim: expected false, got true"
+    },
+    "RequeueRefusedStillWrites": {
+        "requeue leaves a message that is not failed": "getById() after the refused requeue(), attempts: expected 2, got 0"
+    },
+    "RequeueTakesProcessing": {
+        "requeue leaves a message that is not failed": "requeue() of a claimed message: expected false, got true"
+    },
+    "StatsFailedPhantom": {
+        "stats counts messages by status": "stats() of an empty storage, [pending, processing, published, failed]: expected [0,0,0,0], got [0,0,0,1]"
+    },
+    "StatsHidesPublished": {
+        "stats counts messages by status": "stats() after markPublished(), [pending, processing, published, failed]: expected [2,0,1,1], got [2,0,0,1]"
+    },
+    "StaleNeverFinds": {
+        "findStaleClaims lists claims older than the threshold": "findStaleClaims() after both claims: expected [\"m-late\",\"m-early\"], got []",
+        "releaseStaleClaims returns stale claims to pending without spending an attempt": "releaseStaleClaims() with limit 1: expected 1, got 0",
+        "a worker whose claim was released as stale cannot release or fail": "releaseStaleClaims(): expected 1, got 0"
+    },
+    "StaleIgnoresThreshold": {
+        "findStaleClaims lists claims older than the threshold": "findStaleClaims() after the first claim: expected [\"m-late\"], got [\"m-late\",\"m-early\"]",
+        "releaseStaleClaims returns stale claims to pending without spending an attempt": "releaseStaleClaims() at the moment of the claim: expected 0, got 3"
+    },
+    "FindStaleReleases": {
+        "findStaleClaims lists claims older than the threshold": "status after findStaleClaims(): expected processing, got pending"
+    },
+    "ReleaseStaleReleasesAll": {
+        "releaseStaleClaims returns stale claims to pending without spending an attempt": "status of the stale claim beyond the limit: expected processing, got pending"
+    },
+    "DeleteByStatusIgnoresStatus": {
+        "deleteByStatus deletes one status, optionally by age": "deleteByStatus() of a status nothing is in: expected 0, got 3"
+    },
+    "DeleteByAggregateCountsOnly": {
+        "deleteByAggregate deletes the messages of the given aggregates": "deleteByAggregate() of two aggregates: expected 2, got 3",
+        "a message erased while claimed does not come back": "release() of an erased message: expected false, got true"
+    },
+    "SaveKeepsFirst": {
+        "saving the same id replaces the message": "getById() after a second save() of the same id, type: expected \"order.changed\", got \"order.created\"",
+        "saving a published message again makes it pending": "getById() after save() of a published message, status: expected pending, got published",
+        "saving a claimed message again drops the claim": "getById() after save() of a claimed message, status: expected pending, got processing",
+        "release under a lost claim changes nothing": "claimReady() after save(): expected [\"m-1\"], got []",
+        "markFailed under a lost claim changes nothing": "claimReady() after save(): expected [\"m-1\"], got []",
+        "markPublished under a lost claim still lands": "claimReady() after save(): expected [\"m-1\"], got []"
+    },
+    "SaveKeepsPublished": {
+        "saving a published message again makes it pending": "getById() after save() of a published message, status: expected pending, got published"
+    },
+    "SaveKeepsClaim": {
+        "saving a claimed message again drops the claim": "getById() after save() of a claimed message, status: expected pending, got processing",
+        "release under a lost claim changes nothing": "claimReady() after save(): expected [\"m-1\"], got []",
+        "markFailed under a lost claim changes nothing": "claimReady() after save(): expected [\"m-1\"], got []",
+        "markPublished under a lost claim still lands": "claimReady() after save(): expected [\"m-1\"], got []"
+    },
+    "SaveTruncatesPayload": {
+        "a payload larger than 64 KiB is kept whole": "getById() after save() of a large payload, payload: expected a string of 96000 bytes, got a string of 65535 bytes"
+    },
+    "SaveBatchRecordsFirstOnly": {
+        "saveBatch records every message": "getById() after saveBatch(): the message is not in the storage"
+    },
+    "ReadExposesToken": {
+        "a saved message is read back unchanged": "getById() after save(), claim token: expected null, got \"none\"",
+        "findPending lists pending messages in claim order without claiming them": "findPending(), claim token: expected null, got \"none\"",
+        "a claimed message is processing and is not claimed twice": "getById() of a claimed message, claim token: expected null, got \"claim-1\""
+    },
+    "FindClaims": {
+        "findPending lists pending messages in claim order without claiming them": "findPending() called again: expected [\"m-b\",\"m-a\",\"m-c\"], got []",
+        "findFailed lists failed messages in claim order": "findFailed() with a type filter: expected [\"m-b\",\"m-c\"], got []",
+        "deleteByStatus deletes one status, optionally by age": "deleteByStatus() without an age: expected 1, got 0"
+    },
+    "FindIgnoresTypes": {
+        "findPending lists pending messages in claim order without claiming them": "findPending() with a type filter: expected [\"m-b\",\"m-c\"], got [\"m-b\",\"m-a\",\"m-c\"]",
+        "findFailed lists failed messages in claim order": "findFailed() with a type filter: expected [\"m-b\",\"m-c\"], got [\"m-b\",\"m-a\",\"m-c\"]"
+    },
+    "FindIgnoresLimit": {
+        "findPending lists pending messages in claim order without claiming them": "findPending() with a limit: expected [\"m-b\",\"m-a\"], got [\"m-b\",\"m-a\",\"m-c\"]",
+        "findFailed lists failed messages in claim order": "findFailed() with a limit: expected [\"m-b\",\"m-a\"], got [\"m-b\",\"m-a\",\"m-c\"]"
+    },
+    "FindIgnoresPriority": {
+        "findPending lists pending messages in claim order without claiming them": "findPending(): expected [\"m-b\",\"m-a\",\"m-c\"], got [\"m-a\",\"m-c\",\"m-b\"]",
+        "saveBatch records every message": "findPending() after saveBatch(): expected [\"m-2\",\"m-1\",\"m-3\"], got [\"m-1\",\"m-2\",\"m-3\"]",
+        "findFailed lists failed messages in claim order": "findFailed(): expected [\"m-b\",\"m-a\",\"m-c\"], got [\"m-a\",\"m-c\",\"m-b\"]"
+    },
+    "ClaimIgnoresPriority": {
+        "claimReady hands out higher priority first, then the oldest": "claimReady() order: expected [\"m-urgent-old\",\"m-urgent-new\",\"m-old\",\"m-new\",\"m-low\"], got [\"m-low\",\"m-old\",\"m-urgent-old\",\"m-new\",\"m-urgent-new\"]"
+    },
+    "ClaimNewestFirst": {
+        "claimReady hands out higher priority first, then the oldest": "claimReady() order: expected [\"m-urgent-old\",\"m-urgent-new\",\"m-old\",\"m-new\",\"m-low\"], got [\"m-urgent-new\",\"m-urgent-old\",\"m-new\",\"m-old\",\"m-low\"]",
+        "claimReady honours the limit": "claimReady() with limit 2: expected [\"m-1\",\"m-2\"], got [\"m-3\",\"m-2\"]",
+        "claimReady honours the type filter": "claimReady() with a type filter: expected [\"m-paid\",\"m-shipped\"], got [\"m-shipped\",\"m-paid\"]",
+        "every claim carries its own token": "the first claimReady(): expected [\"m-1\"], got [\"m-2\"]",
+        "an outcome touches only its own message": "claimReady(): expected [\"m-release\",\"m-fail\",\"m-publish\",\"m-held\"], got [\"m-held\",\"m-publish\",\"m-fail\",\"m-release\"]",
+        "markPublishedBatch acknowledges every message with its own attempts": "claimReady(): expected [\"m-1\",\"m-2\",\"m-3\"], got [\"m-3\",\"m-2\",\"m-1\"]",
+        "findStaleClaims lists claims older than the threshold": "the first claimReady(): expected [\"m-late\"], got [\"m-pending\"]",
+        "releaseStaleClaims returns stale claims to pending without spending an attempt": "the first claimReady(): expected [\"m-1\",\"m-2\"], got [\"m-3\",\"m-2\"]",
+        "a message erased while claimed does not come back": "claimReady(): expected [\"m-release\",\"m-fail\",\"m-publish\",\"m-batch\"], got [\"m-batch\",\"m-publish\",\"m-fail\",\"m-release\"]"
+    },
+    "ClaimIgnoresLimit": {
+        "claimReady honours the limit": "claimReady() with limit 2: expected [\"m-1\",\"m-2\"], got [\"m-1\",\"m-2\",\"m-3\"]",
+        "every claim carries its own token": "the first claimReady(): expected [\"m-1\"], got [\"m-1\",\"m-2\"]",
+        "findStaleClaims lists claims older than the threshold": "the first claimReady(): expected [\"m-late\"], got [\"m-late\",\"m-early\",\"m-pending\"]",
+        "releaseStaleClaims returns stale claims to pending without spending an attempt": "the first claimReady(): expected [\"m-1\",\"m-2\"], got [\"m-1\",\"m-2\",\"m-3\"]"
+    },
+    "ClaimIgnoresTypes": {
+        "claimReady honours the type filter": "claimReady() with a type filter: expected [\"m-paid\",\"m-shipped\"], got [\"m-created\",\"m-paid\",\"m-shipped\"]",
+        "markPublishedBatch acknowledges every message with its own attempts": "claimReady(): expected [\"m-1\",\"m-2\",\"m-3\"], got [\"m-1\",\"m-2\",\"m-3\",\"m-other\"]"
+    },
+    "ClaimLeavesPending": {
+        "claimReady honours the limit": "the next claimReady(): expected [\"m-3\"], got [\"m-1\",\"m-2\"]",
+        "claimReady honours the type filter": "claimReady() for the remaining type: expected [\"m-created\"], got [\"m-created\",\"m-paid\",\"m-shipped\"]",
+        "a claimed message is processing and is not claimed twice": "status in the storage after claimReady(): expected processing, got pending",
+        "every claim carries its own token": "the second claimReady(): expected [\"m-2\"], got [\"m-1\"]",
+        "claimReady skips a message still waiting for its next attempt": "claimReady() with a threshold equal to the last attempt: expected [\"m-waiting\"], got [\"m-waiting\",\"m-fresh\"]",
+        "release returns the message to pending with its attempts": "release() of a claimed message: expected true, got false",
+        "markFailed records the failure": "markFailed() of a claimed message: expected true, got false",
+        "an outcome touches only its own message": "statuses after release() of one claimed message: expected [\"pending\",\"processing\",\"processing\",\"processing\",\"pending\",\"pending\"], got [\"pending\",\"pending\",\"pending\",\"pending\",\"pending\",\"pending\"]",
+        "markPublishedBatch acknowledges every message with its own attempts": "status after markPublishedBatch() of an empty list: expected processing, got pending",
+        "release under a lost claim changes nothing": "getById() after release() under a lost claim, status: expected processing, got pending",
+        "markFailed under a lost claim changes nothing": "getById() after markFailed() under a lost claim, status: expected processing, got pending",
+        "stats counts messages by status": "stats(), [pending, processing, published, failed]: expected [2,1,0,1], got [3,0,0,1]",
+        "requeue leaves a message that is not failed": "getById() after the refused requeue() of a claimed message, status: expected processing, got pending",
+        "findStaleClaims lists claims older than the threshold": "the second claimReady(): expected [\"m-early\"], got [\"m-late\"]",
+        "releaseStaleClaims returns stale claims to pending without spending an attempt": "the second claimReady(): expected [\"m-3\"], got [\"m-1\"]",
+        "a worker whose claim was released as stale cannot release or fail": "releaseStaleClaims(): expected 1, got 0"
+    },
+    "ClaimWithoutToken": {
+        "every claim carries its own token": "the claimed message has no claim token: expected false, got true",
+        "release returns the message to pending with its attempts": "a released message is claimed again under the old claim token: expected false, got true",
+        "release under a lost claim changes nothing": "release() under a lost claim: expected false, got true",
+        "markFailed under a lost claim changes nothing": "markFailed() under a lost claim: expected false, got true",
+        "a worker whose claim was released as stale cannot release or fail": "markFailed() after the claim was released as stale: expected false, got true"
+    },
+    "ClaimReusesToken": {
+        "every claim carries its own token": "two claims share one claim token: expected false, got true",
+        "release returns the message to pending with its attempts": "a released message is claimed again under the old claim token: expected false, got true",
+        "release under a lost claim changes nothing": "release() under a lost claim: expected false, got true",
+        "markFailed under a lost claim changes nothing": "markFailed() under a lost claim: expected false, got true",
+        "a worker whose claim was released as stale cannot release or fail": "release() after another worker took the message over: expected false, got true"
+    },
+    "ClaimIgnoresBackoff": {
+        "claimReady skips a message still waiting for its next attempt": "claimReady() with a threshold before the last attempt: expected [\"m-fresh\"], got [\"m-waiting\",\"m-fresh\"]",
+        "claimReady hands out a message that is out of attempts": "claimReady() inside the backoff of a message that is out of attempts: expected [\"m-exhausted\"], got [\"m-exhausted\",\"m-one-left\"]",
+        "release returns the message to pending with its attempts": "claimReady() inside the backoff of a released message: expected [], got [\"m-1\"]"
+    },
+    "ClaimBackoffExclusive": {
+        "claimReady skips a message still waiting for its next attempt": "claimReady() with a threshold equal to the last attempt: expected [\"m-waiting\"], got []",
+        "release returns the message to pending with its attempts": "claimReady() after the backoff of a released message: expected [\"m-1\"], got []"
+    },
+    "ClaimSkipsExhausted": {
+        "claimReady hands out a message that is out of attempts": "claimReady() inside the backoff of a message that is out of attempts: expected [\"m-exhausted\"], got []"
+    },
+    "ReleaseDropsAttempts": {
+        "release returns the message to pending with its attempts": "getById() after release(), attempts: expected 1, got 0"
+    },
+    "ReleaseRefuses": {
+        "release returns the message to pending with its attempts": "release() of a claimed message: expected true, got false",
+        "an outcome touches only its own message": "statuses after release() of one claimed message: expected [\"pending\",\"processing\",\"processing\",\"processing\",\"pending\",\"pending\"], got [\"processing\",\"processing\",\"processing\",\"processing\",\"pending\",\"pending\"]",
+        "release under a lost claim changes nothing": "release() by the worker that holds the claim: expected true, got false",
+        "requeue leaves a message that is not failed": "release() after the refused requeue() of a claimed message: expected true, got false"
+    },
+    "ReleaseUnclaimed": {
+        "saving a claimed message again drops the claim": "release() by the worker whose claim save() replaced: expected false, got true",
+        "release needs a claimed message": "release() of a message nobody claimed: expected false, got true",
+        "a worker whose claim was released as stale cannot release or fail": "release() after the claim was released as stale: expected false, got true"
+    },
+    "ReleaseInserts": {
+        "a worker write never creates a message": "release() of a message the storage does not hold: expected false, got true",
+        "a message erased while claimed does not come back": "release() of an erased message: expected false, got true"
+    },
+    "ReleaseUnfenced": {
+        "release returns the message to pending with its attempts": "release() under the claim token of the previous claim: expected false, got true",
+        "release under a lost claim changes nothing": "release() under a lost claim: expected false, got true",
+        "a worker whose claim was released as stale cannot release or fail": "release() after another worker took the message over: expected false, got true"
+    },
+    "MarkFailedDropsAttempts": {
+        "markFailed records the failure": "getById() after markFailed(), attempts: expected 1, got 0",
+        "markFailed without a claim fails only a pending message": "getById() after markFailed() without a claim, attempts: expected 1, got 0"
+    },
+    "MarkFailedRefuses": {
+        "markFailed records the failure": "markFailed() of a claimed message: expected true, got false",
+        "markFailed without a claim fails only a pending message": "markFailed() of a pending message read without a claim: expected true, got false",
+        "an outcome touches only its own message": "statuses after markFailed() of one claimed message: expected [\"pending\",\"failed\",\"processing\",\"processing\",\"pending\",\"pending\"], got [\"pending\",\"processing\",\"processing\",\"processing\",\"pending\",\"pending\"]",
+        "markFailed under a lost claim changes nothing": "markFailed() by the worker that holds the claim: expected true, got false"
+    },
+    "MarkFailedAnyStatus": {
+        "markFailed without a claim fails only a pending message": "markFailed() of a message that is already failed: expected false, got true",
+        "markFailed under a lost claim changes nothing": "markFailed() under a lost claim: expected false, got true",
+        "a published message stays published": "markFailed() of a published message: expected false, got true",
+        "a worker whose claim was released as stale cannot release or fail": "markFailed() after the claim was released as stale: expected false, got true"
+    },
+    "MarkFailedInserts": {
+        "a worker write never creates a message": "markFailed() of a message the storage does not hold: expected false, got true",
+        "a message erased while claimed does not come back": "markFailed() of an erased message: expected false, got true"
+    },
+    "MarkFailedUnfenced": {
+        "markFailed under a lost claim changes nothing": "markFailed() under a lost claim: expected false, got true",
+        "a worker whose claim was released as stale cannot release or fail": "markFailed() after another worker took the message over: expected false, got true"
+    },
+    "MarkPublishedDropsAttempts": {
+        "markPublished acknowledges the message": "getById() after markPublished(), attempts: expected 1, got 0",
+        "markPublished under a lost claim still lands": "getById() after markPublished() under a lost claim, attempts: expected 1, got 0",
+        "a published message stays published": "getById() of a published message after late writes, attempts: expected 1, got 0",
+        "a worker whose claim was released as stale cannot release or fail": "getById() after markPublished() by a worker that was taken over, attempts: expected 1, got 0"
+    },
+    "MarkPublishedInserts": {
+        "a worker write never creates a message": "getById() after markPublished() of a missing message: message \"m-ghost\" is in the storage",
+        "a message erased while claimed does not come back": "an erased message is back after a worker recorded its outcome: message \"m-publish\" is in the storage"
+    },
+    "MarkPublishedFenced": {
+        "markPublished under a lost claim still lands": "getById() after markPublished() under a lost claim, status: expected published, got processing",
+        "a worker whose claim was released as stale cannot release or fail": "getById() after markPublished() by a worker that was taken over, status: expected published, got processing"
+    },
+    "MarkPublishedBatchSharesAttempts": {
+        "markPublishedBatch acknowledges every message with its own attempts": "getById() after markPublishedBatch(), attempts: expected 2, got 1"
+    },
+    "MarkPublishedBatchInserts": {
+        "a worker write never creates a message": "getById() after markPublishedBatch() of a missing message: message \"m-ghost\" is in the storage",
+        "a message erased while claimed does not come back": "an erased message is back after a worker recorded its outcome: message \"m-batch\" is in the storage"
+    },
+    "MarkPublishedBatchIgnoresEmpty": {
+        "markPublishedBatch acknowledges every message with its own attempts": "status after markPublishedBatch() of an empty list: expected processing, got published"
+    },
+    "StatsCountsProcessingAsPending": {
+        "stats counts messages by status": "stats(), [pending, processing, published, failed]: expected [2,1,0,1], got [3,0,0,1]"
+    },
+    "StatsOldestOfAll": {
+        "stats counts messages by status": "stats(), oldest pending: expected \"2026-01-01 00:00:10\", got \"2026-01-01 00:00:01\""
+    },
+    "RequeueKeepsAttempts": {
+        "requeue returns a failed message to pending": "getById() after requeue(), attempts: expected 0, got 5"
+    },
+    "RequeueAnyStatus": {
+        "requeue leaves a message that is not failed": "requeue() of a pending message: expected false, got true"
+    },
+    "RequeueInserts": {
+        "requeue leaves a message that is not failed": "requeue() of a message the storage does not hold: expected false, got true"
+    },
+    "StaleInclusive": {
+        "findStaleClaims lists claims older than the threshold": "findStaleClaims() at the moment of the claim: expected [], got [\"m-late\"]",
+        "releaseStaleClaims returns stale claims to pending without spending an attempt": "releaseStaleClaims() at the moment of the claim: expected 0, got 2"
+    },
+    "StaleIgnoresLimit": {
+        "findStaleClaims lists claims older than the threshold": "findStaleClaims() with a limit: expected [\"m-late\"], got [\"m-late\",\"m-early\"]",
+        "releaseStaleClaims returns stale claims to pending without spending an attempt": "releaseStaleClaims() with limit 1: expected 1, got 2"
+    },
+    "ReleaseStaleSpendsAttempt": {
+        "releaseStaleClaims returns stale claims to pending without spending an attempt": "getById() after releaseStaleClaims(), attempts: expected 1, got 2",
+        "a worker whose claim was released as stale cannot release or fail": "getById() after the writes of a worker whose claim was released as stale, attempts: expected 0, got 1"
+    },
+    "DeleteByStatusInclusive": {
+        "deleteByStatus deletes one status, optionally by age": "deleteByStatus() older than the oldest message: expected 0, got 1"
+    },
+    "DeleteByStatusIgnoresAge": {
+        "deleteByStatus deletes one status, optionally by age": "deleteByStatus() older than the oldest message: expected 0, got 2"
+    },
+    "DeleteByAggregateIgnoresTypes": {
+        "deleteByAggregate deletes the messages of the given aggregates": "deleteByAggregate() with a type filter: expected 1, got 2"
+    },
+    "DeleteByAggregateEmptyDeletesAll": {
+        "deleteByAggregate deletes the messages of the given aggregates": "deleteByAggregate() of an empty list: expected 0, got 5"
+    },
+    "DeleteByAggregateKeepsClaimed": {
+        "deleteByAggregate deletes the messages of the given aggregates": "deleteByAggregate() of two aggregates: expected 2, got 1",
+        "a message erased while claimed does not come back": "deleteByAggregate() of claimed messages: expected 4, got 0"
+    }
+}

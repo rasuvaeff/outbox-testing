@@ -1,0 +1,89 @@
+# rasuvaeff/outbox-testing
+
+Framework-agnostic contract checks for `rasuvaeff/outbox` storages.
+
+## Install
+
+```bash
+composer require --dev rasuvaeff/outbox-testing
+```
+
+## Rules
+
+- Namespace `Rasuvaeff\OutboxTesting`. Requires `rasuvaeff/outbox` ^0.1 and
+  `psr/clock`. No test framework dependency.
+- `StorageContract::scenarios()`: 26 checks of `StorageInterface`, keyed by name.
+- `StorageContract::manageableScenarios()`: 10 checks of
+  `ManageableStorageInterface`, keyed by name.
+- `$scenario->run(Closure $factory)`: the factory gets a
+  `Psr\Clock\ClockInterface` and returns an EMPTY storage that reads the time
+  from that clock. The scenario moves the clock by hand.
+- A failed check throws `ContractViolationException`; the message names the
+  step, the expected value and what the storage answered.
+- Both policies for an acknowledged message pass: kept as `Published`, or
+  removed.
+- Moments in the scenarios are whole seconds in UTC.
+- Not checked: concurrent claims, locking, the application's transaction, a
+  duplicate id in `saveBatch()`.
+- The scenarios write and delete: never run them against real data.
+
+## API
+
+```php
+use Psr\Clock\ClockInterface;
+use Rasuvaeff\OutboxTesting\ContractViolationException;
+use Rasuvaeff\OutboxTesting\ManageableStorageScenario;
+use Rasuvaeff\OutboxTesting\StorageContract;
+use Rasuvaeff\OutboxTesting\StorageScenario;
+
+foreach ([...StorageContract::scenarios(), ...StorageContract::manageableScenarios()] as $name => $scenario) {
+    // $scenario is StorageScenario|ManageableStorageScenario; $scenario->name === $name
+    try {
+        $scenario->run(static fn (ClockInterface $clock) => new MyStorage(emptyDatabase(), $clock));
+    } catch (ContractViolationException $e) {
+        echo $name, ': ', $e->getMessage(), "\n";
+    }
+}
+```
+
+As a data provider (Testo): `yield $name => [$scenario];` with
+`#[ExpectNoAssertions]` on the test method. PHPUnit: `#[DoesNotPerformAssertions]`.
+
+## Scenario names
+
+- a saved message is read back unchanged
+- saving the same id replaces the message
+- saving a published message again makes it pending
+- saving a claimed message again drops the claim
+- a payload larger than 64 KiB is kept whole
+- findPending lists pending messages in claim order without claiming them
+- saveBatch records every message
+- claimReady hands out higher priority first, then the oldest
+- claimReady honours the limit
+- claimReady honours the type filter
+- a claimed message is processing and is not claimed twice
+- every claim carries its own token
+- claimReady skips a message still waiting for its next attempt
+- claimReady hands out a message that is out of attempts
+- release returns the message to pending with its attempts
+- markFailed records the failure
+- markPublished acknowledges the message
+- markFailed without a claim fails only a pending message
+- release needs a claimed message
+- a worker write never creates a message
+- an outcome touches only its own message
+- markPublishedBatch acknowledges every message with its own attempts
+- release under a lost claim changes nothing
+- markFailed under a lost claim changes nothing
+- markPublished under a lost claim still lands
+- a published message stays published
+- stats counts messages by status
+- findFailed lists failed messages in claim order
+- requeue returns a failed message to pending
+- requeue leaves a message that is not failed
+- findStaleClaims lists claims older than the threshold
+- releaseStaleClaims returns stale claims to pending without spending an attempt
+- a worker whose claim was released as stale cannot release or fail
+- deleteByStatus deletes one status, optionally by age
+- deleteByAggregate deletes the messages of the given aggregates
+- a message erased while claimed does not come back
