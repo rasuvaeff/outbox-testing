@@ -86,8 +86,6 @@ make release-check
   mutator stays on; `minMsi` is measured with that exclusion.
 - A multi-line `Check::…(` call puts an argument alone on a line, which pcov
   reports as not covered. Keep each check on one line.
-- `composer.json` carries a path repository to `../outbox` until the core is
-  published. Remove it before the first tag.
 - Code: `declare(strict_types=1)`, `final readonly class`, `#[\Override]`,
   explicit types.
 - `examples/` is part of the public contract: keep scripts runnable and update
