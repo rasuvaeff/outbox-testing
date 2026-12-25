@@ -10,7 +10,7 @@
 [English version](README.md)
 
 Контрактные проверки для хранилищ [`rasuvaeff/outbox`](https://github.com/rasuvaeff/outbox):
-39 именованных сценариев, которые показывают, делает ли ваша реализация
+43 именованных сценария, которые показывают, делает ли ваша реализация
 `StorageInterface` или `ManageableStorageInterface` то, на что рассчитывает
 ядро. Тестовый фреймворк не требуется.
 
@@ -86,14 +86,14 @@ release() under a lost claim: expected false, got true
 | Требование | Зачем |
 |---|---|
 | Возвращать хранилище без сообщений | каждый сценарий начинает с пустого хранилища; очищайте таблицу или создавайте новую базу в фабрике |
-| Брать время из переданных часов | сценарии про устаревшие захваты двигают эти часы вручную; захват, помеченный другими часами, не станет устаревшим тогда, когда этого ждёт сценарий |
+| Передать часы хранилищу, если оно их принимает | часы намеренно неверны — на недели вперёд. Возраст захвата считается от момента, переданного в `claimReady()`; хранилище, которое ставит время захвата по своим часам, провалит сценарии про устаревшие захваты. Хранилище без часов аргумент игнорирует |
 | Собирать хранилище так же, как в production | сценарии проходят при любой политике для подтверждённого сообщения (остаётся `Published` или удаляется); запускайте их по разу на каждую конфигурацию, которую выпускаете |
 
 ### API
 
 | Элемент | Назначение |
 |---|---|
-| `StorageContract::scenarios()` | 28 проверок `StorageInterface`, `array<имя, StorageScenario>` |
+| `StorageContract::scenarios()` | 32 проверки `StorageInterface`, `array<имя, StorageScenario>` |
 | `StorageContract::manageableScenarios()` | 11 проверок `ManageableStorageInterface`, `array<имя, ManageableStorageScenario>` |
 | `StorageScenario::$name`, `ManageableStorageScenario::$name` | имя сценария, совпадает с ключом массива |
 | `StorageScenario::run(Closure $factory)` | `Closure(ClockInterface): StorageInterface` |

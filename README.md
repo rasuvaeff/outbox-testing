@@ -10,7 +10,7 @@
 [Русская версия](README.ru.md)
 
 Contract checks for storages of [`rasuvaeff/outbox`](https://github.com/rasuvaeff/outbox):
-39 named scenarios that tell whether your `StorageInterface` or
+43 named scenarios that tell whether your `StorageInterface` or
 `ManageableStorageInterface` implementation does what the core relies on. No
 test framework is required.
 
@@ -86,14 +86,14 @@ release() under a lost claim: expected false, got true
 | Requirement | Why |
 |---|---|
 | Return a storage that holds nothing | every scenario starts from an empty storage; truncate the table or create a new database in the factory |
-| Read the time from the given clock | stale-claim scenarios move that clock by hand; a claim stamped by another clock is never stale when the scenario expects it to be |
+| Pass the given clock on, if the storage takes one | the clock is wrong on purpose — weeks ahead. The age of a claim is counted from the moment passed to `claimReady()`; a storage that stamps claims with its own clock fails the stale-claim scenarios. A storage without a clock ignores the argument |
 | Build the storage as production does | the scenarios pass under either policy for an acknowledged message (kept as `Published` or removed); run them once per configuration you ship |
 
 ### API
 
 | Member | Purpose |
 |---|---|
-| `StorageContract::scenarios()` | 28 checks of `StorageInterface`, `array<name, StorageScenario>` |
+| `StorageContract::scenarios()` | 32 checks of `StorageInterface`, `array<name, StorageScenario>` |
 | `StorageContract::manageableScenarios()` | 11 checks of `ManageableStorageInterface`, `array<name, ManageableStorageScenario>` |
 | `StorageScenario::$name`, `ManageableStorageScenario::$name` | the scenario name, same as the array key |
 | `StorageScenario::run(Closure $factory)` | `Closure(ClockInterface): StorageInterface` |

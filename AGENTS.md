@@ -16,7 +16,7 @@ Public API:
 Everything under `Internal\` is `@internal`: the scenario bodies
 (`WriteScenarios`, `ClaimScenarios`, `OutcomeScenarios`, `LateWorkerScenarios`,
 `OperatorScenarios`), the `Check` helpers, the `Messages` fixtures and
-`ManualClock`.
+`FarOffClock`.
 
 ## Golden rules
 
@@ -68,6 +68,18 @@ make release-check
   acknowledgement, never a bare status check.
 - **Whole seconds, UTC.** SQL backends store `Y-m-d H:i:s`. `Messages::at()`
   is the only source of moments; `Check::moment()` compares in UTC.
+- **The clock handed to the factory is wrong on purpose** (`FarOffClock`,
+  weeks ahead of every moment a scenario uses). Since `rasuvaeff/outbox` 1.0
+  the age of a claim is counted from the `$now` passed to `claimReady()`; a
+  storage that still stamps claims with its own clock reads this one and
+  fails the stale-claim scenarios. `Messages::claim()` takes the moment of the
+  claim, the start of the scenario's time by default. No scenario moves a
+  clock any more.
+- **Thresholds are a map, and scenarios feed one with several entries**, out
+  of key order. With the core's own `RetryPolicy` the map has one entry, so a
+  storage that reads only that one passes everything a `Processor` does to it
+  today and breaks the day a growing delay is added. Keep the multi-entry
+  scenarios.
 - **A claim is lost in two ways in the scenarios.** `LateWorkerScenarios` loses
   it with `StorageInterface` alone (record the id again, claim again);
   `OperatorScenarios` loses it through `releaseStaleClaims()`. Keep both: a

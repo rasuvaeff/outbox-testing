@@ -7,7 +7,7 @@ namespace Rasuvaeff\OutboxTesting;
 use Closure;
 use Psr\Clock\ClockInterface;
 use Rasuvaeff\Outbox\ManageableStorageInterface;
-use Rasuvaeff\OutboxTesting\Internal\ManualClock;
+use Rasuvaeff\OutboxTesting\Internal\FarOffClock;
 
 /**
  * One named check of {@see ManageableStorageInterface}.
@@ -18,7 +18,7 @@ final readonly class ManageableStorageScenario
 {
     /**
      * @param non-empty-string $name
-     * @param Closure(ManageableStorageInterface, ManualClock): void $steps
+     * @param Closure(ManageableStorageInterface): void $steps
      *
      * @internal build scenarios through {@see StorageContract}
      */
@@ -30,9 +30,11 @@ final readonly class ManageableStorageScenario
     /**
      * Runs the scenario against a storage the factory builds for it.
      *
-     * The storage must be empty and must read the time from the given clock:
-     * the scenario moves that clock by hand, and a claim stamped by another
-     * clock is never stale when the scenario expects it to be.
+     * The storage must be empty. Give it the clock if its constructor takes
+     * one: the scenario sets that clock far off on purpose, because the age of
+     * a claim is counted from the moment passed to `claimReady()` — a storage
+     * that stamps claims with a clock of its own fails the stale-claim
+     * scenarios. A storage without a clock ignores the argument.
      *
      * @param Closure(ClockInterface): ManageableStorageInterface $factory
      *
@@ -40,8 +42,6 @@ final readonly class ManageableStorageScenario
      */
     public function run(Closure $factory): void
     {
-        $clock = new ManualClock();
-
-        ($this->steps)($factory($clock), $clock);
+        ($this->steps)($factory(new FarOffClock()));
     }
 }

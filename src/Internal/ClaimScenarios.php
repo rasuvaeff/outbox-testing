@@ -40,7 +40,8 @@ final class ClaimScenarios
         $storage->save(Messages::make(id: 'm-shipped', createdAt: 3, type: 'order.shipped'));
 
         $claimed = $storage->claimReady(
-            readyThreshold: Messages::at(100),
+            now: Messages::at(100),
+            readyThresholds: [],
             maxAttempts: Messages::MAX_ATTEMPTS,
             types: ['order.paid', 'order.shipped'],
         );
@@ -56,7 +57,7 @@ final class ClaimScenarios
 
         Check::ids($storage->findPending(types: ['Order.Paid']), ['m-upper'], 'findPending() filtered by "Order.Paid" with an "order.paid" message pending');
 
-        $claimed = $storage->claimReady(readyThreshold: Messages::at(100), maxAttempts: Messages::MAX_ATTEMPTS, types: ['order.paid']);
+        $claimed = $storage->claimReady(now: Messages::at(100), readyThresholds: [], maxAttempts: Messages::MAX_ATTEMPTS, types: ['order.paid']);
 
         Check::ids($claimed, ['m-lower'], 'claimReady() filtered by "order.paid" with an "Order.Paid" message pending');
     }
@@ -91,11 +92,59 @@ final class ClaimScenarios
         $storage->save(Messages::make(id: 'm-waiting', attempts: 1, lastAttemptAt: 100));
         $storage->save(Messages::make(id: 'm-fresh', createdAt: 500));
 
-        $early = $storage->claimReady(readyThreshold: Messages::at(99), maxAttempts: Messages::MAX_ATTEMPTS);
+        $early = $storage->claimReady(now: Messages::at(99), readyThresholds: [1 => Messages::at(99)], maxAttempts: Messages::MAX_ATTEMPTS);
         Check::ids($early, ['m-fresh'], 'claimReady() with a threshold before the last attempt');
 
-        $onTime = $storage->claimReady(readyThreshold: Messages::at(100), maxAttempts: Messages::MAX_ATTEMPTS);
+        $onTime = $storage->claimReady(now: Messages::at(100), readyThresholds: [1 => Messages::at(100)], maxAttempts: Messages::MAX_ATTEMPTS);
         Check::ids($onTime, ['m-waiting'], 'claimReady() with a threshold equal to the last attempt');
+    }
+
+    public static function choosesThresholdByAttempts(StorageInterface $storage): void
+    {
+        // a delay that grows: the map says how recent the last attempt may be
+        // after one attempt, after two, and from three on
+        $storage->save(Messages::make(id: 'm-after-1', createdAt: 1, attempts: 1, lastAttemptAt: 100));
+        $storage->save(Messages::make(id: 'm-after-2', createdAt: 2, attempts: 2, lastAttemptAt: 100));
+        $storage->save(Messages::make(id: 'm-after-4', createdAt: 3, attempts: 4, lastAttemptAt: 80));
+
+        $first = $storage->claimReady(
+            now: Messages::at(200),
+            // given out of order: the map is read by key
+            readyThresholds: [3 => Messages::at(50), 2 => Messages::at(90), 1 => Messages::at(100)],
+            maxAttempts: Messages::MAX_ATTEMPTS,
+        );
+        Check::ids($first, ['m-after-1'], 'claimReady() when only the threshold for one attempt has passed');
+
+        $second = $storage->claimReady(
+            now: Messages::at(200),
+            readyThresholds: [1 => Messages::at(0), 2 => Messages::at(100), 3 => Messages::at(80)],
+            maxAttempts: Messages::MAX_ATTEMPTS,
+        );
+        Check::ids($second, ['m-after-2', 'm-after-4'], 'claimReady() when the thresholds for two attempts and for three and more have passed');
+    }
+
+    public static function thresholdsCoverCountsOutsideTheMap(StorageInterface $storage): void
+    {
+        $storage->save(Messages::make(id: 'm-1', createdAt: 1, attempts: 1, lastAttemptAt: 100));
+
+        $early = $storage->claimReady(
+            now: Messages::at(200),
+            readyThresholds: [2 => Messages::at(99), 3 => Messages::at(150)],
+            maxAttempts: Messages::MAX_ATTEMPTS,
+        );
+        Check::ids($early, [], 'claimReady() for one attempt when the lowest key of the map is two and its threshold has not passed');
+
+        $onTime = $storage->claimReady(
+            now: Messages::at(200),
+            readyThresholds: [2 => Messages::at(100), 3 => Messages::at(0)],
+            maxAttempts: Messages::MAX_ATTEMPTS,
+        );
+        Check::ids($onTime, ['m-1'], 'claimReady() for one attempt when the lowest key of the map is two and its threshold has passed');
+
+        Check::same($storage->release($onTime[0]->withAttempt(Messages::at(200))), expected: true, what: 'release()');
+
+        $noThresholds = $storage->claimReady(now: Messages::at(200), readyThresholds: [], maxAttempts: Messages::MAX_ATTEMPTS);
+        Check::ids($noThresholds, ['m-1'], 'claimReady() with an empty map right after an attempt');
     }
 
     public static function handsOutExhausted(StorageInterface $storage): void
@@ -103,7 +152,7 @@ final class ClaimScenarios
         $storage->save(Messages::make(id: 'm-exhausted', createdAt: 1, attempts: 3, lastAttemptAt: 100));
         $storage->save(Messages::make(id: 'm-one-left', createdAt: 2, attempts: 2, lastAttemptAt: 100));
 
-        $claimed = $storage->claimReady(readyThreshold: Messages::at(0), maxAttempts: 3);
+        $claimed = $storage->claimReady(now: Messages::at(0), readyThresholds: [1 => Messages::at(0)], maxAttempts: 3);
 
         Check::ids($claimed, ['m-exhausted'], 'claimReady() inside the backoff of a message that is out of attempts');
     }

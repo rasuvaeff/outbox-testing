@@ -20,9 +20,6 @@ final class Messages
 {
     public const int MAX_ATTEMPTS = 5;
 
-    /** Later than every moment a scenario uses: with it nothing is in backoff. */
-    private const int LATE = 1_000_000;
-
     public static function at(int $seconds): DateTimeImmutable
     {
         return (new DateTimeImmutable('2026-01-01 00:00:00', new DateTimeZone('UTC')))
@@ -54,16 +51,23 @@ final class Messages
     }
 
     /**
-     * Claims whatever is `Pending`, backoff or not.
+     * Claims whatever is `Pending`, backoff or not: with no thresholds nothing
+     * is held back.
+     *
+     * @param ?DateTimeImmutable $now the moment of the claim, the start of the
+     *                                scenario's time by default; matters only
+     *                                to the scenarios about stale claims
      *
      * @return list<OutboxMessage>
      */
     public static function claim(
         StorageInterface $storage,
         int $limit = 1000,
+        ?DateTimeImmutable $now = null,
     ): array {
         return $storage->claimReady(
-            readyThreshold: self::at(self::LATE),
+            now: $now ?? self::at(0),
+            readyThresholds: [],
             maxAttempts: self::MAX_ATTEMPTS,
             limit: $limit,
         );

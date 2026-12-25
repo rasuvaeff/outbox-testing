@@ -103,6 +103,25 @@ final class Check
         self::same($message?->getClaimToken(), null, $what);
     }
 
+    /**
+     * @param \Closure(): mixed $call
+     * @param class-string<\Throwable> $exception
+     */
+    public static function throws(\Closure $call, string $exception, string $what): void
+    {
+        try {
+            $call();
+        } catch (\Throwable $thrown) {
+            if ($thrown instanceof $exception) {
+                return;
+            }
+
+            throw new ContractViolationException(sprintf('%s: expected %s, got %s', $what, $exception, $thrown::class), previous: $thrown);
+        }
+
+        throw new ContractViolationException(sprintf('%s: expected %s, nothing was thrown', $what, $exception));
+    }
+
     public static function absent(StorageInterface $storage, string $id, string $what): void
     {
         if ($storage->getById($id) instanceof OutboxMessage) {

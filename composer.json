@@ -24,7 +24,7 @@
         "php": "8.3 - 8.6",
         "ext-json": "*",
         "psr/clock": "^1.0",
-        "rasuvaeff/outbox": "^0.1"
+        "rasuvaeff/outbox": "^1.0"
     },
     "require-dev": {
         "ergebnis/composer-normalize": "^2.51",
