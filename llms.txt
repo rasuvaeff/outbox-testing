@@ -12,8 +12,8 @@ composer require --dev rasuvaeff/outbox-testing
 
 - Namespace `Rasuvaeff\OutboxTesting`. Requires `rasuvaeff/outbox` ^0.1 and
   `psr/clock`. No test framework dependency.
-- `StorageContract::scenarios()`: 26 checks of `StorageInterface`, keyed by name.
-- `StorageContract::manageableScenarios()`: 10 checks of
+- `StorageContract::scenarios()`: 28 checks of `StorageInterface`, keyed by name.
+- `StorageContract::manageableScenarios()`: 11 checks of
   `ManageableStorageInterface`, keyed by name.
 - `$scenario->run(Closure $factory)`: the factory gets a
   `Psr\Clock\ClockInterface` and returns an EMPTY storage that reads the time

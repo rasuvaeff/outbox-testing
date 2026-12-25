@@ -99,6 +99,11 @@ make release-check
   `zizmor --persona=auditor .github/` — must report no `unpinned-uses`,
   `excessive-permissions`, or `artipacked` findings.
 
+- **Ids, types and aggregate ids are compared exactly.** The three "differ
+  only in case" scenarios fail on a MySQL or MariaDB table whose `varchar`
+  columns use the default collation; that is the defect they exist to catch.
+  Do not relax them to make such a table pass.
+
 ## When you finish
 
 - Update `README.md` **and `README.ru.md`** (both languages, same commit;

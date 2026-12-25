@@ -36,6 +36,7 @@ final class StorageContract
     {
         $steps = [
             'a saved message is read back unchanged' => WriteScenarios::readsBackUnchanged(...),
+            'ids that differ only in case are different messages' => WriteScenarios::idsDifferingInCaseAreDifferent(...),
             'saving the same id replaces the message' => WriteScenarios::replacesTheSameId(...),
             'saving a published message again makes it pending' => WriteScenarios::reRecordsPublished(...),
             'saving a claimed message again drops the claim' => WriteScenarios::saveDropsTheClaim(...),
@@ -45,6 +46,7 @@ final class StorageContract
             'claimReady hands out higher priority first, then the oldest' => ClaimScenarios::ordersByPriorityThenAge(...),
             'claimReady honours the limit' => ClaimScenarios::honoursLimit(...),
             'claimReady honours the type filter' => ClaimScenarios::honoursTypes(...),
+            'the type filter tells apart types that differ only in case' => ClaimScenarios::typeFilterIsExact(...),
             'a claimed message is processing and is not claimed twice' => ClaimScenarios::claimsOnce(...),
             'every claim carries its own token' => ClaimScenarios::stampsEveryClaim(...),
             'claimReady skips a message still waiting for its next attempt' => ClaimScenarios::skipsBackoff(...),
@@ -90,6 +92,7 @@ final class StorageContract
             'a worker whose claim was released as stale cannot release or fail' => OperatorScenarios::staleWorkerIsFenced(...),
             'deleteByStatus deletes one status, optionally by age' => OperatorScenarios::deleteByStatusDeletes(...),
             'deleteByAggregate deletes the messages of the given aggregates' => OperatorScenarios::deleteByAggregateDeletes(...),
+            'deleteByAggregate tells apart aggregates and types that differ only in case' => OperatorScenarios::deleteByAggregateIsExact(...),
             'a message erased while claimed does not come back' => OperatorScenarios::erasedStaysErased(...),
         ];
 

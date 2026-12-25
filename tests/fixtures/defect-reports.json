@@ -5,6 +5,7 @@
         "saveBatch records every message": "getById() after saveBatch(), aggregateId: expected \"order-1\", got null",
         "requeue returns a failed message to pending": "getById() after requeue(), aggregateId: expected \"order-1\", got null",
         "deleteByAggregate deletes the messages of the given aggregates": "deleteByAggregate() with a type filter: expected 1, got 0",
+        "deleteByAggregate tells apart aggregates and types that differ only in case": "deleteByAggregate() of \"user-1\" and \"user.changed\" next to \"User-1\" and \"User.Changed\": expected 1, got 0",
         "a message erased while claimed does not come back": "deleteByAggregate() of claimed messages: expected 4, got 0"
     },
     "SaveClampsPriority": {
@@ -112,6 +113,7 @@
     },
     "DeleteByAggregateCountsOnly": {
         "deleteByAggregate deletes the messages of the given aggregates": "deleteByAggregate() of two aggregates: expected 2, got 3",
+        "deleteByAggregate tells apart aggregates and types that differ only in case": "the messages after deleteByAggregate() of \"user-1\" and \"user.changed\": expected [\"pending\",null,\"pending\"], got [\"pending\",\"pending\",\"pending\"]",
         "a message erased while claimed does not come back": "release() of an erased message: expected false, got true"
     },
     "SaveKeepsFirst": {
@@ -149,6 +151,7 @@
     },
     "FindIgnoresTypes": {
         "findPending lists pending messages in claim order without claiming them": "findPending() with a type filter: expected [\"m-b\",\"m-c\"], got [\"m-b\",\"m-a\",\"m-c\"]",
+        "the type filter tells apart types that differ only in case": "findPending() filtered by \"Order.Paid\" with an \"order.paid\" message pending: expected [\"m-upper\"], got [\"m-upper\",\"m-lower\"]",
         "findFailed lists failed messages in claim order": "findFailed() with a type filter: expected [\"m-b\",\"m-c\"], got [\"m-b\",\"m-a\",\"m-c\"]"
     },
     "FindIgnoresLimit": {
@@ -182,6 +185,7 @@
     },
     "ClaimIgnoresTypes": {
         "claimReady honours the type filter": "claimReady() with a type filter: expected [\"m-paid\",\"m-shipped\"], got [\"m-created\",\"m-paid\",\"m-shipped\"]",
+        "the type filter tells apart types that differ only in case": "claimReady() filtered by \"order.paid\" with an \"Order.Paid\" message pending: expected [\"m-lower\"], got [\"m-upper\",\"m-lower\"]",
         "markPublishedBatch acknowledges every message with its own attempts": "claimReady(): expected [\"m-1\",\"m-2\",\"m-3\"], got [\"m-1\",\"m-2\",\"m-3\",\"m-other\"]"
     },
     "ClaimLeavesPending": {
@@ -333,7 +337,8 @@
         "deleteByStatus deletes one status, optionally by age": "deleteByStatus() older than the oldest message: expected 0, got 2"
     },
     "DeleteByAggregateIgnoresTypes": {
-        "deleteByAggregate deletes the messages of the given aggregates": "deleteByAggregate() with a type filter: expected 1, got 2"
+        "deleteByAggregate deletes the messages of the given aggregates": "deleteByAggregate() with a type filter: expected 1, got 2",
+        "deleteByAggregate tells apart aggregates and types that differ only in case": "deleteByAggregate() of \"user-1\" and \"user.changed\" next to \"User-1\" and \"User.Changed\": expected 1, got 2"
     },
     "DeleteByAggregateEmptyDeletesAll": {
         "deleteByAggregate deletes the messages of the given aggregates": "deleteByAggregate() of an empty list: expected 0, got 5"
@@ -341,5 +346,20 @@
     "DeleteByAggregateKeepsClaimed": {
         "deleteByAggregate deletes the messages of the given aggregates": "deleteByAggregate() of two aggregates: expected 2, got 1",
         "a message erased while claimed does not come back": "deleteByAggregate() of claimed messages: expected 4, got 0"
+    },
+    "IdsIgnoreCase": {
+        "ids that differ only in case are different messages": "the payloads of \"m-A\" and \"m-a\" after saving both: expected [\"{\\\"case\\\":\\\"upper\\\"}\",\"{\\\"case\\\":\\\"lower\\\"}\"], got [\"{\\\"case\\\":\\\"lower\\\"}\",\"{\\\"case\\\":\\\"lower\\\"}\"]"
+    },
+    "FindTypesIgnoreCase": {
+        "the type filter tells apart types that differ only in case": "findPending() filtered by \"Order.Paid\" with an \"order.paid\" message pending: expected [\"m-upper\"], got [\"m-upper\",\"m-lower\"]"
+    },
+    "ClaimTypesIgnoreCase": {
+        "the type filter tells apart types that differ only in case": "claimReady() filtered by \"order.paid\" with an \"Order.Paid\" message pending: expected [\"m-lower\"], got [\"m-upper\",\"m-lower\"]"
+    },
+    "DeleteByAggregateIgnoresCase": {
+        "deleteByAggregate tells apart aggregates and types that differ only in case": "deleteByAggregate() of \"user-1\" and \"user.changed\" next to \"User-1\" and \"User.Changed\": expected 1, got 2"
+    },
+    "DeleteByAggregateTypesIgnoreCase": {
+        "deleteByAggregate tells apart aggregates and types that differ only in case": "deleteByAggregate() of \"user-1\" and \"user.changed\" next to \"User-1\" and \"User.Changed\": expected 1, got 2"
     }
 }

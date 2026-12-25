@@ -160,6 +160,21 @@ final class OperatorScenarios
         Check::same($storage->deleteByAggregate(['user-1', 'user-3']), 2, 'deleteByAggregate() of two aggregates');
     }
 
+    public static function deleteByAggregateIsExact(ManageableStorageInterface $storage): void
+    {
+        $storage->save(Messages::make(id: 'm-other-aggregate', createdAt: 1, type: 'user.changed', aggregateId: 'User-1'));
+        $storage->save(Messages::make(id: 'm-erased', createdAt: 2, type: 'user.changed', aggregateId: 'user-1'));
+        $storage->save(Messages::make(id: 'm-other-type', createdAt: 3, type: 'User.Changed', aggregateId: 'user-1'));
+
+        Check::same($storage->deleteByAggregate(['user-1'], ['user.changed']), 1, 'deleteByAggregate() of "user-1" and "user.changed" next to "User-1" and "User.Changed"');
+        Check::statuses(
+            $storage,
+            ['m-other-aggregate', 'm-erased', 'm-other-type'],
+            [OutboxStatus::Pending->value, null, OutboxStatus::Pending->value],
+            'the messages after deleteByAggregate() of "user-1" and "user.changed"',
+        );
+    }
+
     public static function erasedStaysErased(ManageableStorageInterface $storage): void
     {
         $storage->save(Messages::make(id: 'm-release', createdAt: 1, aggregateId: 'user-1'));

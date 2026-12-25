@@ -10,7 +10,7 @@
 [English version](README.md)
 
 Контрактные проверки для хранилищ [`rasuvaeff/outbox`](https://github.com/rasuvaeff/outbox):
-36 именованных сценариев, которые показывают, делает ли ваша реализация
+39 именованных сценариев, которые показывают, делает ли ваша реализация
 `StorageInterface` или `ManageableStorageInterface` то, на что рассчитывает
 ядро. Тестовый фреймворк не требуется.
 
@@ -93,8 +93,8 @@ release() under a lost claim: expected false, got true
 
 | Элемент | Назначение |
 |---|---|
-| `StorageContract::scenarios()` | 26 проверок `StorageInterface`, `array<имя, StorageScenario>` |
-| `StorageContract::manageableScenarios()` | 10 проверок `ManageableStorageInterface`, `array<имя, ManageableStorageScenario>` |
+| `StorageContract::scenarios()` | 28 проверок `StorageInterface`, `array<имя, StorageScenario>` |
+| `StorageContract::manageableScenarios()` | 11 проверок `ManageableStorageInterface`, `array<имя, ManageableStorageScenario>` |
 | `StorageScenario::$name`, `ManageableStorageScenario::$name` | имя сценария, совпадает с ключом массива |
 | `StorageScenario::run(Closure $factory)` | `Closure(ClockInterface): StorageInterface` |
 | `ManageableStorageScenario::run(Closure $factory)` | `Closure(ClockInterface): ManageableStorageInterface` |
@@ -104,12 +104,12 @@ release() under a lost claim: expected false, got true
 
 | Группа | Сценарии |
 |---|---|
-| Запись | чтение без изменений; замена по тому же id; повторно записанное опубликованное сообщение снова ожидает; запись сбрасывает захват; payload больше 64 КБ сохраняется; `saveBatch()` |
+| Запись | чтение без изменений; идентификаторы, отличающиеся только регистром, это разные сообщения; замена по тому же id; повторно записанное опубликованное сообщение снова ожидает; запись сбрасывает захват; payload больше 64 КБ сохраняется; `saveBatch()` |
 | Списки | порядок, фильтр по типу и лимит у `findPending()`, и то, что он ничего не захватывает |
-| Захват | приоритет, затем возраст; лимит; фильтр по типу; захваченное сообщение в `Processing` и не захватывается дважды; у каждого захвата свой токен; граница паузы; сообщение без попыток выдаётся |
+| Захват | приоритет, затем возраст; лимит; фильтр по типу, точный до регистра; захваченное сообщение в `Processing` и не захватывается дважды; у каждого захвата свой токен; граница паузы; сообщение без попыток выдаётся |
 | Исходы | `release()`, `markFailed()`, `markPublished()`, `markPublishedBatch()` сохраняют попытки переданной копии; `markFailed()` без захвата; исход трогает только своё сообщение; запись воркера не создаёт сообщение |
 | Потерянный захват | `release()` и `markFailed()` с потерянным захватом ничего не меняют; `markPublished()` всё равно проходит; опубликованное сообщение остаётся опубликованным |
-| Оператор | `stats()`; `findFailed()`; `requeue()`; устаревшие захваты находятся и освобождаются без траты попытки; воркер, чей захват освободили, получает отказ; `deleteByStatus()`; `deleteByAggregate()`; сообщение, стёртое во время доставки, не возвращается |
+| Оператор | `stats()`; `findFailed()`; `requeue()`; устаревшие захваты находятся и освобождаются без траты попытки; воркер, чей захват освободили, получает отказ; `deleteByStatus()`; `deleteByAggregate()`, точный до регистра для агрегатов и типов; сообщение, стёртое во время доставки, не возвращается |
 
 ### Что не проверяется
 
