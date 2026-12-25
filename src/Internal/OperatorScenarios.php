@@ -75,16 +75,14 @@ final class OperatorScenarios
         Check::same($storage->requeue(Messages::make(id: 'm-ghost')), expected: false, what: 'requeue() of a message the storage does not hold');
     }
 
-    public static function findStaleClaimsLists(ManageableStorageInterface $storage, ManualClock $clock): void
+    public static function findStaleClaimsLists(ManageableStorageInterface $storage): void
     {
         $storage->save(Messages::make(id: 'm-early', createdAt: 2));
         $storage->save(Messages::make(id: 'm-late', createdAt: 1));
         $storage->save(Messages::make(id: 'm-pending', createdAt: 3, type: 'order.paid'));
 
-        $clock->set(Messages::at(1000));
-        Check::ids(Messages::claim($storage, limit: 1), ['m-late'], 'the first claimReady()');
-        $clock->set(Messages::at(1060));
-        Check::ids(Messages::claim($storage, limit: 1), ['m-early'], 'the second claimReady()');
+        Check::ids(Messages::claim($storage, limit: 1, now: Messages::at(1000)), ['m-late'], 'the first claimReady()');
+        Check::ids(Messages::claim($storage, limit: 1, now: Messages::at(1060)), ['m-early'], 'the second claimReady()');
 
         Check::ids($storage->findStaleClaims(Messages::at(1061)), ['m-late', 'm-early'], 'findStaleClaims() after both claims');
         Check::status($storage, 'm-late', OutboxStatus::Processing, 'status after findStaleClaims()');
@@ -93,16 +91,14 @@ final class OperatorScenarios
         Check::ids($storage->findStaleClaims(Messages::at(1061), limit: 1), ['m-late'], 'findStaleClaims() with a limit');
     }
 
-    public static function releaseStaleClaimsReturnsToPending(ManageableStorageInterface $storage, ManualClock $clock): void
+    public static function releaseStaleClaimsReturnsToPending(ManageableStorageInterface $storage): void
     {
         $storage->save(Messages::make(id: 'm-1', createdAt: 1, attempts: 1, lastAttemptAt: 10));
         $storage->save(Messages::make(id: 'm-2', createdAt: 2));
         $storage->save(Messages::make(id: 'm-3', createdAt: 3));
 
-        $clock->set(Messages::at(1000));
-        Check::ids(Messages::claim($storage, limit: 2), ['m-1', 'm-2'], 'the first claimReady()');
-        $clock->set(Messages::at(1060));
-        Check::ids(Messages::claim($storage, limit: 1), ['m-3'], 'the second claimReady()');
+        Check::ids(Messages::claim($storage, limit: 2, now: Messages::at(1000)), ['m-1', 'm-2'], 'the first claimReady()');
+        Check::ids(Messages::claim($storage, limit: 1, now: Messages::at(1060)), ['m-3'], 'the second claimReady()');
 
         Check::same($storage->releaseStaleClaims(Messages::at(1000)), 0, 'releaseStaleClaims() at the moment of the claim');
         Check::same($storage->releaseStaleClaims(Messages::at(1001), limit: 1), 1, 'releaseStaleClaims() with limit 1');
@@ -116,6 +112,10 @@ final class OperatorScenarios
         $late = Messages::saveAndClaim($storage, $message);
         $attempted = $late->withAttempt(Messages::at(1500));
 
+        // the claim was taken at the start of the scenario's time, whatever the
+        // storage's own clock shows
+        Check::ids($storage->findStaleClaims(Messages::at(0)), [], 'findStaleClaims() at the moment of the claim');
+        Check::ids($storage->findStaleClaims(Messages::at(1)), ['m-1'], 'findStaleClaims() a second after the claim');
         Check::same($storage->releaseStaleClaims(Messages::at(2000)), 1, 'releaseStaleClaims()');
         Check::same($storage->release($attempted), expected: false, what: 'release() after the claim was released as stale');
         Check::same($storage->markFailed($attempted), expected: false, what: 'markFailed() after the claim was released as stale');

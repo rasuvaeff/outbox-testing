@@ -6,6 +6,7 @@ namespace Rasuvaeff\OutboxTesting\Tests\Support;
 
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
+use Rasuvaeff\Outbox\DuplicateMessageException;
 use Rasuvaeff\Outbox\ManageableStorageInterface;
 use Rasuvaeff\Outbox\OutboxMessage;
 use Rasuvaeff\Outbox\OutboxStats;
@@ -75,6 +76,36 @@ final class DefectiveStorage implements ManageableStorageInterface
             throw new \LogicException('INSERT INTO outbox VALUES: syntax error');
         }
 
+        $ids = [];
+
+        foreach ($messages as $message) {
+            $id = $message->getId();
+            $stored = isset($this->rows[$this->is(Defect::IdsIgnoreCase) ? strtolower($id) : $id]) && !$this->is(Defect::SaveBatchReplacesStored);
+            $repeated = isset($ids[$id]) && !$this->is(Defect::SaveBatchKeepsLastOfRepeated);
+
+            if ($stored || $repeated) {
+                if ($stored && $this->is(Defect::SaveBatchReplacesThenThrows)) {
+                    $this->save($message);
+                }
+
+                if ($this->is(Defect::SaveBatchThrowsDriverError)) {
+                    throw new \RuntimeException('SQLSTATE[23000]: Integrity constraint violation');
+                }
+
+                throw new DuplicateMessageException($id);
+            }
+
+            $ids[$id] = true;
+
+            if ($this->is(Defect::SaveBatchRecordsBeforeChecking)) {
+                $this->save($message);
+            }
+        }
+
+        if ($this->is(Defect::SaveBatchRecordsBeforeChecking)) {
+            return;
+        }
+
         foreach ($messages as $message) {
             $this->save($message);
 
@@ -98,7 +129,8 @@ final class DefectiveStorage implements ManageableStorageInterface
 
     #[\Override]
     public function claimReady(
-        DateTimeImmutable $readyThreshold,
+        DateTimeImmutable $now,
+        array $readyThresholds,
         int $maxAttempts,
         array $types = [],
         int $limit = 1000,
@@ -120,7 +152,7 @@ final class DefectiveStorage implements ManageableStorageInterface
                 continue;
             }
 
-            if (!$this->isReady($row, $readyThreshold, $maxAttempts)) {
+            if (!$this->isReady($row, $readyThresholds, $maxAttempts)) {
                 continue;
             }
 
@@ -130,7 +162,7 @@ final class DefectiveStorage implements ManageableStorageInterface
                 $this->rows[$row->getId()] = $processing;
             }
 
-            $this->claims[$row->getId()] = ['token' => $token, 'at' => $this->clock->now()];
+            $this->claims[$row->getId()] = ['token' => $token, 'at' => $this->is(Defect::ClaimStampedByOwnClock) ? $this->clock->now() : $now];
             $copy = $this->is(Defect::ClaimHandsOutPendingCopy) ? $row : $processing;
             $claimed[] = $this->is(Defect::ClaimWithoutToken) ? $copy : $copy->withClaimToken($token);
         }
@@ -514,7 +546,10 @@ final class DefectiveStorage implements ManageableStorageInterface
         return $token === null || ($this->claims[$message->getId()]['token'] ?? null) === $token;
     }
 
-    private function isReady(OutboxMessage $row, DateTimeImmutable $readyThreshold, int $maxAttempts): bool
+    /**
+     * @param array<int, DateTimeImmutable> $readyThresholds
+     */
+    private function isReady(OutboxMessage $row, array $readyThresholds, int $maxAttempts): bool
     {
         $lastAttemptAt = $row->getLastAttemptAt();
 
@@ -526,7 +561,36 @@ final class DefectiveStorage implements ManageableStorageInterface
             return true;
         }
 
-        return $this->is(Defect::ClaimBackoffExclusive) ? $lastAttemptAt < $readyThreshold : $lastAttemptAt <= $readyThreshold;
+        if ($readyThresholds === []) {
+            return !$this->is(Defect::ClaimEmptyMapHoldsBack);
+        }
+
+        if (!$this->is(Defect::ClaimReadsMapByPosition)) {
+            ksort($readyThresholds);
+        }
+
+        $threshold = $this->is(Defect::ClaimBelowLowestKeyIsReady) ? null : reset($readyThresholds);
+
+        if ($this->is(Defect::ClaimKeysAreExactCounts) && !isset($readyThresholds[$row->getAttempts()])) {
+            // no entry for this very count: held back until one appears
+            return false;
+        }
+
+        foreach ($readyThresholds as $count => $candidate) {
+            if ($count <= $row->getAttempts() || $this->is(Defect::ClaimTakesTheLastThreshold)) {
+                $threshold = $candidate;
+            }
+
+            if ($this->is(Defect::ClaimTakesTheFirstThreshold)) {
+                break;
+            }
+        }
+
+        if (!$threshold instanceof \DateTimeImmutable) {
+            return true;
+        }
+
+        return $this->is(Defect::ClaimBackoffExclusive) ? $lastAttemptAt < $threshold : $lastAttemptAt <= $threshold;
     }
 
     /**

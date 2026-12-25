@@ -12,12 +12,17 @@ composer require --dev rasuvaeff/outbox-testing
 
 - Namespace `Rasuvaeff\OutboxTesting`. Requires `rasuvaeff/outbox` ^0.1 and
   `psr/clock`. No test framework dependency.
-- `StorageContract::scenarios()`: 28 checks of `StorageInterface`, keyed by name.
+- `StorageContract::scenarios()`: 32 checks of `StorageInterface`, keyed by name.
 - `StorageContract::manageableScenarios()`: 11 checks of
   `ManageableStorageInterface`, keyed by name.
 - `$scenario->run(Closure $factory)`: the factory gets a
-  `Psr\Clock\ClockInterface` and returns an EMPTY storage that reads the time
-  from that clock. The scenario moves the clock by hand.
+  `Psr\Clock\ClockInterface` and returns an EMPTY storage. Pass the clock on if
+  the storage takes one: it is wrong on purpose (weeks ahead), because the age
+  of a claim is counted from the `$now` passed to `claimReady()` — a storage
+  that stamps claims with its own clock fails the stale-claim scenarios.
+- Needs `rasuvaeff/outbox` ^1.0: `claimReady(now, readyThresholds, maxAttempts,
+  types, limit)` with a threshold per attempt count, and `saveBatch()` that
+  refuses a repeated id with `DuplicateMessageException`.
 - A failed check throws `ContractViolationException`; the message names the
   step, the expected value and what the storage answered.
 - Both policies for an acknowledged message pass: kept as `Published`, or

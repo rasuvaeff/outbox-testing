@@ -7,7 +7,7 @@ namespace Rasuvaeff\OutboxTesting;
 use Closure;
 use Psr\Clock\ClockInterface;
 use Rasuvaeff\Outbox\StorageInterface;
-use Rasuvaeff\OutboxTesting\Internal\ManualClock;
+use Rasuvaeff\OutboxTesting\Internal\FarOffClock;
 
 /**
  * One named check of {@see StorageInterface}.
@@ -18,7 +18,7 @@ final readonly class StorageScenario
 {
     /**
      * @param non-empty-string $name
-     * @param Closure(StorageInterface, ManualClock): void $steps
+     * @param Closure(StorageInterface): void $steps
      *
      * @internal build scenarios through {@see StorageContract}
      */
@@ -30,8 +30,8 @@ final readonly class StorageScenario
     /**
      * Runs the scenario against a storage the factory builds for it.
      *
-     * The storage must be empty and must read the time from the given clock:
-     * the scenario moves that clock by hand.
+     * The storage must be empty. Give it the clock if its constructor takes
+     * one; a storage without a clock ignores the argument.
      *
      * @param Closure(ClockInterface): StorageInterface $factory
      *
@@ -39,8 +39,6 @@ final readonly class StorageScenario
      */
     public function run(Closure $factory): void
     {
-        $clock = new ManualClock();
-
-        ($this->steps)($factory($clock), $clock);
+        ($this->steps)($factory(new FarOffClock()));
     }
 }

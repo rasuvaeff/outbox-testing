@@ -10,8 +10,8 @@ use Rasuvaeff\Outbox\ManageableStorageInterface;
 use Rasuvaeff\OutboxTesting\ContractViolationException;
 use Rasuvaeff\OutboxTesting\Internal\Check;
 use Rasuvaeff\OutboxTesting\Internal\ClaimScenarios;
+use Rasuvaeff\OutboxTesting\Internal\FarOffClock;
 use Rasuvaeff\OutboxTesting\Internal\LateWorkerScenarios;
-use Rasuvaeff\OutboxTesting\Internal\ManualClock;
 use Rasuvaeff\OutboxTesting\Internal\Messages;
 use Rasuvaeff\OutboxTesting\Internal\OperatorScenarios;
 use Rasuvaeff\OutboxTesting\Internal\OutcomeScenarios;
@@ -34,7 +34,7 @@ use Testo\Test;
 #[Covers(ContractViolationException::class)]
 #[Covers(Check::class)]
 #[Covers(Messages::class)]
-#[Covers(ManualClock::class)]
+#[Covers(FarOffClock::class)]
 #[Covers(WriteScenarios::class)]
 #[Covers(ClaimScenarios::class)]
 #[Covers(OutcomeScenarios::class)]
@@ -46,7 +46,7 @@ final class StorageContractTest
     #[DataProvider('scenarioProvider')]
     public function theCoreInMemoryStorageMeetsTheContract(StorageScenario|ManageableStorageScenario $scenario): void
     {
-        $scenario->run(static fn(ClockInterface $clock): ManageableStorageInterface => new InMemoryStorage($clock));
+        $scenario->run(static fn(ClockInterface $clock): ManageableStorageInterface => new InMemoryStorage());
     }
 
     #[ExpectNoAssertions]
@@ -108,22 +108,30 @@ final class StorageContractTest
             Assert::same($scenario->name, $name);
         }
 
-        Assert::same(\count(StorageContract::scenarios()), 28);
+        Assert::same(\count(StorageContract::scenarios()), 32);
         Assert::same(\count(StorageContract::manageableScenarios()), 11);
     }
 
-    public function theStorageReadsTheClockOfTheScenario(): void
+    /**
+     * The clock a scenario hands to the factory is there to be wrong: a
+     * storage that stamps claims with it, instead of with the moment passed to
+     * `claimReady()`, must fail the stale-claim scenarios.
+     */
+    public function theClockOfTheScenarioDisagreesWithTheClaimTime(): void
     {
-        $seen = [];
+        $clocks = [];
         $scenario = StorageContract::manageableScenarios()['findStaleClaims lists claims older than the threshold'];
 
-        $scenario->run(static function (ClockInterface $clock) use (&$seen): ManageableStorageInterface {
-            $seen[] = $clock->now()->format('c');
+        $scenario->run(static function (ClockInterface $clock) use (&$clocks): ManageableStorageInterface {
+            $clocks[] = $clock;
 
-            return new InMemoryStorage($clock);
+            return new InMemoryStorage();
         });
 
-        Assert::same($seen, ['2026-01-01T00:00:00+00:00']);
+        Assert::same(\count($clocks), 1);
+        // the claims of that scenario are taken at +1000 s and +1060 s
+        Assert::same(FarOffClock::SECONDS_AHEAD, 5_000_000);
+        Assert::same($clocks[0]->now()->format('c'), '2026-02-27T20:53:20+00:00');
     }
 
     /**

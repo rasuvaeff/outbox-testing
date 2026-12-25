@@ -28,9 +28,9 @@ final class UpsertingStorage implements ManageableStorageInterface
 {
     private InMemoryStorage $inner;
 
-    public function __construct(ClockInterface $clock)
+    public function __construct()
     {
-        $this->inner = new InMemoryStorage($clock);
+        $this->inner = new InMemoryStorage();
     }
 
     public function release(OutboxMessage $message): bool
@@ -55,9 +55,9 @@ final class UpsertingStorage implements ManageableStorageInterface
         return $this->inner->findPending($types, $limit);
     }
 
-    public function claimReady(DateTimeImmutable $readyThreshold, int $maxAttempts, array $types = [], int $limit = 1000): array
+    public function claimReady(DateTimeImmutable $now, array $readyThresholds, int $maxAttempts, array $types = [], int $limit = 1000): array
     {
-        return $this->inner->claimReady($readyThreshold, $maxAttempts, $types, $limit);
+        return $this->inner->claimReady($now, $readyThresholds, $maxAttempts, $types, $limit);
     }
 
     public function markPublished(OutboxMessage $message): void
@@ -137,5 +137,6 @@ $run = static function (string $title, Closure $factory): void {
     printf("  %d of %d scenarios passed\n\n", count($scenarios) - $failed, count($scenarios));
 };
 
-$run('InMemoryStorage', static fn(ClockInterface $clock): ManageableStorageInterface => new InMemoryStorage($clock));
-$run('A storage whose release() is an upsert', static fn(ClockInterface $clock): ManageableStorageInterface => new UpsertingStorage($clock));
+// neither storage has a clock of its own: the claim time comes with claimReady()
+$run('InMemoryStorage', static fn(ClockInterface $clock): ManageableStorageInterface => new InMemoryStorage());
+$run('A storage whose release() is an upsert', static fn(ClockInterface $clock): ManageableStorageInterface => new UpsertingStorage());

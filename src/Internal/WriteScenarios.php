@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Rasuvaeff\OutboxTesting\Internal;
 
+use Rasuvaeff\Outbox\DuplicateMessageException;
 use Rasuvaeff\Outbox\OutboxStatus;
 use Rasuvaeff\Outbox\StorageInterface;
 
@@ -127,5 +128,24 @@ final class WriteScenarios
         }
 
         Check::ids($storage->findPending(), ['m-2', 'm-1', 'm-3'], 'findPending() after saveBatch()');
+    }
+
+    public static function saveBatchRefusesStoredId(StorageInterface $storage): void
+    {
+        $stored = Messages::make(id: 'm-taken', createdAt: 1, payload: '{"n":1}');
+        $storage->save($stored);
+        $batch = [Messages::make(id: 'm-new', createdAt: 2), Messages::make(id: 'm-taken', createdAt: 3, payload: '{"n":2}')];
+
+        Check::throws(static fn() => $storage->saveBatch($batch), DuplicateMessageException::class, 'saveBatch() with an id the storage already holds');
+        Check::stored($storage, $stored, 'getById() of the stored message after the refused saveBatch()');
+        Check::absent($storage, 'm-new', 'the other message of the refused saveBatch()');
+    }
+
+    public static function saveBatchRefusesRepeatedId(StorageInterface $storage): void
+    {
+        $batch = [Messages::make(id: 'm-1', createdAt: 1), Messages::make(id: 'm-2', createdAt: 2), Messages::make(id: 'm-1', createdAt: 3)];
+
+        Check::throws(static fn() => $storage->saveBatch($batch), DuplicateMessageException::class, 'saveBatch() with one id twice in the list');
+        Check::ids($storage->findPending(), [], 'findPending() after the refused saveBatch()');
     }
 }

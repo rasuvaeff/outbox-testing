@@ -40,6 +40,11 @@ enum Defect
     case SaveKeepsClaim;
     case SaveTruncatesPayload;
     case SaveBatchRecordsFirstOnly;
+    case SaveBatchReplacesStored;
+    case SaveBatchKeepsLastOfRepeated;
+    case SaveBatchThrowsDriverError;
+    case SaveBatchRecordsBeforeChecking;
+    case SaveBatchReplacesThenThrows;
     case ReadExposesToken;
     case FindClaims;
     case FindIgnoresTypes;
@@ -54,6 +59,13 @@ enum Defect
     case ClaimReusesToken;
     case ClaimIgnoresBackoff;
     case ClaimBackoffExclusive;
+    case ClaimTakesTheFirstThreshold;
+    case ClaimTakesTheLastThreshold;
+    case ClaimReadsMapByPosition;
+    case ClaimBelowLowestKeyIsReady;
+    case ClaimEmptyMapHoldsBack;
+    case ClaimKeysAreExactCounts;
+    case ClaimStampedByOwnClock;
     case ClaimSkipsExhausted;
     case ReleaseDropsAttempts;
     case ReleaseRefuses;

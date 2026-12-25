@@ -20,10 +20,10 @@ final class OutcomeScenarios
         Check::same($storage->release($attempted), expected: true, what: 'release() of a claimed message');
         Check::stored($storage, $attempted->withStatus(OutboxStatus::Pending), 'getById() after release()');
 
-        $early = $storage->claimReady(readyThreshold: Messages::at(49), maxAttempts: Messages::MAX_ATTEMPTS);
+        $early = $storage->claimReady(now: Messages::at(49), readyThresholds: [1 => Messages::at(49)], maxAttempts: Messages::MAX_ATTEMPTS);
         Check::ids($early, [], 'claimReady() inside the backoff of a released message');
 
-        $again = $storage->claimReady(readyThreshold: Messages::at(50), maxAttempts: Messages::MAX_ATTEMPTS);
+        $again = $storage->claimReady(now: Messages::at(50), readyThresholds: [1 => Messages::at(50)], maxAttempts: Messages::MAX_ATTEMPTS);
         Check::ids($again, ['m-1'], 'claimReady() after the backoff of a released message');
         Check::same($again[0]->getClaimToken() === $claimed->getClaimToken(), expected: false, what: 'a released message is claimed again under the old claim token');
         Check::same($storage->release($attempted), expected: false, what: 'release() under the claim token of the previous claim');
@@ -130,7 +130,8 @@ final class OutcomeScenarios
         $storage->save(Messages::make(id: 'm-3', createdAt: 3));
         $storage->save(Messages::make(id: 'm-other', createdAt: 4, type: 'order.paid'));
         $claimed = $storage->claimReady(
-            readyThreshold: Messages::at(100),
+            now: Messages::at(100),
+            readyThresholds: [],
             maxAttempts: Messages::MAX_ATTEMPTS,
             types: ['order.created'],
         );

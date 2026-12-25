@@ -25,10 +25,14 @@ the core relies on. No test framework dependency. Namespace
    rows left by the previous scenario make the next one fail with a misleading
    report.
 
-3. **The storage must read the time from the clock the factory receives.**
-   Stale-claim scenarios move that clock by hand. A storage built on the
-   system clock never sees a claim as stale and fails
-   `findStaleClaims…`/`releaseStaleClaims…` scenarios.
+3. **A claim is stamped with the `$now` passed to `claimReady()`, not with a
+   clock of the storage's own.** The clock the factory receives is wrong on
+   purpose, weeks ahead: pass it on if the storage takes one, and a storage
+   that stamps claims with it fails the
+   `findStaleClaims…`/`releaseStaleClaims…` scenarios. Likewise the
+   `readyThresholds` map is read by key — a storage that takes only its first
+   entry fails `claimReady takes the threshold of a message from its attempt
+   count`.
 
 4. **Do not weaken a storage to make a scenario pass, and do not skip a
    scenario.** A failure names the step, the expected value and the storage's
