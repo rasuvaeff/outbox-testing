@@ -10,7 +10,7 @@
 [Русская версия](README.ru.md)
 
 Contract checks for storages of [`rasuvaeff/outbox`](https://github.com/rasuvaeff/outbox):
-36 named scenarios that tell whether your `StorageInterface` or
+39 named scenarios that tell whether your `StorageInterface` or
 `ManageableStorageInterface` implementation does what the core relies on. No
 test framework is required.
 
@@ -93,8 +93,8 @@ release() under a lost claim: expected false, got true
 
 | Member | Purpose |
 |---|---|
-| `StorageContract::scenarios()` | 26 checks of `StorageInterface`, `array<name, StorageScenario>` |
-| `StorageContract::manageableScenarios()` | 10 checks of `ManageableStorageInterface`, `array<name, ManageableStorageScenario>` |
+| `StorageContract::scenarios()` | 28 checks of `StorageInterface`, `array<name, StorageScenario>` |
+| `StorageContract::manageableScenarios()` | 11 checks of `ManageableStorageInterface`, `array<name, ManageableStorageScenario>` |
 | `StorageScenario::$name`, `ManageableStorageScenario::$name` | the scenario name, same as the array key |
 | `StorageScenario::run(Closure $factory)` | `Closure(ClockInterface): StorageInterface` |
 | `ManageableStorageScenario::run(Closure $factory)` | `Closure(ClockInterface): ManageableStorageInterface` |
@@ -104,12 +104,12 @@ release() under a lost claim: expected false, got true
 
 | Group | Scenarios |
 |---|---|
-| Recording | read back unchanged; the same id is replaced; a published message recorded again is pending; recording drops the claim; a payload over 64 KiB survives; `saveBatch()` |
+| Recording | read back unchanged; ids that differ only in case are different messages; the same id is replaced; a published message recorded again is pending; recording drops the claim; a payload over 64 KiB survives; `saveBatch()` |
 | Listing | `findPending()` order, type filter, limit, and that it claims nothing |
-| Claiming | priority then age; limit; type filter; a claimed message is `Processing` and is not claimed twice; every claim has its own token; backoff boundary; a message out of attempts is handed out |
+| Claiming | priority then age; limit; type filter, exact to the case; a claimed message is `Processing` and is not claimed twice; every claim has its own token; backoff boundary; a message out of attempts is handed out |
 | Outcomes | `release()`, `markFailed()`, `markPublished()`, `markPublishedBatch()` store the attempts of the given copy; `markFailed()` without a claim; an outcome touches only its own message; a worker write never creates a message |
 | Lost claim | `release()` and `markFailed()` under a lost claim change nothing; `markPublished()` still lands; a published message stays published |
-| Operator | `stats()`; `findFailed()`; `requeue()`; stale claims found and released without spending an attempt; the worker whose claim was released is refused; `deleteByStatus()`; `deleteByAggregate()`; a message erased while claimed does not come back |
+| Operator | `stats()`; `findFailed()`; `requeue()`; stale claims found and released without spending an attempt; the worker whose claim was released is refused; `deleteByStatus()`; `deleteByAggregate()`, exact to the case for aggregates and types; a message erased while claimed does not come back |
 
 ### What is not checked
 

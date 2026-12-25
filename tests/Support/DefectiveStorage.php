@@ -38,7 +38,7 @@ final class DefectiveStorage implements ManageableStorageInterface
     #[\Override]
     public function save(OutboxMessage $message): void
     {
-        $id = $message->getId();
+        $id = $this->is(Defect::IdsIgnoreCase) ? strtolower($message->getId()) : $message->getId();
         $stored = $this->rows[$id] ?? null;
 
         if ($stored !== null && $this->is(Defect::SaveKeepsFirst)) {
@@ -116,7 +116,7 @@ final class DefectiveStorage implements ManageableStorageInterface
                 continue;
             }
 
-            if ($types !== [] && !\in_array($row->getType(), $types, strict: true) && !$this->is(Defect::ClaimIgnoresTypes)) {
+            if ($types !== [] && !$this->among($row->getType(), $types, Defect::ClaimTypesIgnoreCase) && !$this->is(Defect::ClaimIgnoresTypes)) {
                 continue;
             }
 
@@ -275,7 +275,7 @@ final class DefectiveStorage implements ManageableStorageInterface
     #[\Override]
     public function getById(string $id): ?OutboxMessage
     {
-        $row = $this->rows[$id] ?? null;
+        $row = $this->rows[$this->is(Defect::IdsIgnoreCase) ? strtolower($id) : $id] ?? null;
 
         return $row === null ? null : $this->read($row);
     }
@@ -437,9 +437,9 @@ final class DefectiveStorage implements ManageableStorageInterface
         $deleted = 0;
 
         foreach ($this->rows as $id => $row) {
-            $ofAggregate = \in_array($row->getAggregateId(), $aggregateIds, strict: true)
+            $ofAggregate = $this->among($row->getAggregateId(), $aggregateIds, Defect::DeleteByAggregateIgnoresCase)
                 || ($aggregateIds === [] && $this->is(Defect::DeleteByAggregateEmptyDeletesAll));
-            $ofType = $types === [] || \in_array($row->getType(), $types, strict: true) || $this->is(Defect::DeleteByAggregateIgnoresTypes);
+            $ofType = $types === [] || $this->among($row->getType(), $types, Defect::DeleteByAggregateTypesIgnoreCase) || $this->is(Defect::DeleteByAggregateIgnoresTypes);
             $kept = $row->getStatus() === OutboxStatus::Processing && $this->is(Defect::DeleteByAggregateKeepsClaimed);
 
             if ($ofAggregate && $ofType && !$kept) {
@@ -547,7 +547,7 @@ final class DefectiveStorage implements ManageableStorageInterface
                 continue;
             }
 
-            if ($types !== [] && !\in_array($row->getType(), $types, strict: true) && !$this->is(Defect::FindIgnoresTypes)) {
+            if ($types !== [] && !$this->among($row->getType(), $types, Defect::FindTypesIgnoreCase) && !$this->is(Defect::FindIgnoresTypes)) {
                 continue;
             }
 
@@ -575,5 +575,20 @@ final class DefectiveStorage implements ManageableStorageInterface
         });
 
         return $rows;
+    }
+
+    /**
+     * Whether the value is one of the given ones: exactly, or regardless of
+     * case with the defect.
+     *
+     * @param list<string> $values
+     */
+    private function among(?string $value, array $values, Defect $ignoringCase): bool
+    {
+        if ($value !== null && $this->is($ignoringCase)) {
+            return \in_array(strtolower($value), array_map(strtolower(...), $values), strict: true);
+        }
+
+        return \in_array($value, $values, strict: true);
     }
 }

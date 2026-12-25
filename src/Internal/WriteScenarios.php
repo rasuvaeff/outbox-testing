@@ -34,6 +34,18 @@ final class WriteScenarios
         Check::unclaimed($storage->getById('m-full'), 'getById() after save(), claim token');
     }
 
+    public static function idsDifferingInCaseAreDifferent(StorageInterface $storage): void
+    {
+        $storage->save(Messages::make(id: 'm-A', payload: '{"case":"upper"}'));
+        $storage->save(Messages::make(id: 'm-a', payload: '{"case":"lower"}'));
+
+        Check::same(
+            [$storage->getById('m-A')?->getPayload(), $storage->getById('m-a')?->getPayload()],
+            ['{"case":"upper"}', '{"case":"lower"}'],
+            'the payloads of "m-A" and "m-a" after saving both',
+        );
+    }
+
     public static function replacesTheSameId(StorageInterface $storage): void
     {
         $storage->save(Messages::make(id: 'm-1', type: 'order.created', aggregateId: 'order-1'));

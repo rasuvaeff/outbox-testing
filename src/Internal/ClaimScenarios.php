@@ -49,6 +49,18 @@ final class ClaimScenarios
         Check::ids(Messages::claim($storage), ['m-created'], 'claimReady() for the remaining type');
     }
 
+    public static function typeFilterIsExact(StorageInterface $storage): void
+    {
+        $storage->save(Messages::make(id: 'm-upper', createdAt: 1, type: 'Order.Paid'));
+        $storage->save(Messages::make(id: 'm-lower', createdAt: 2, type: 'order.paid'));
+
+        Check::ids($storage->findPending(types: ['Order.Paid']), ['m-upper'], 'findPending() filtered by "Order.Paid" with an "order.paid" message pending');
+
+        $claimed = $storage->claimReady(readyThreshold: Messages::at(100), maxAttempts: Messages::MAX_ATTEMPTS, types: ['order.paid']);
+
+        Check::ids($claimed, ['m-lower'], 'claimReady() filtered by "order.paid" with an "Order.Paid" message pending');
+    }
+
     public static function claimsOnce(StorageInterface $storage): void
     {
         $claimed = Messages::saveAndClaim($storage, Messages::make(id: 'm-1'));

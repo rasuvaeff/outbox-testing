@@ -108,8 +108,8 @@ final class StorageContractTest
             Assert::same($scenario->name, $name);
         }
 
-        Assert::same(\count(StorageContract::scenarios()), 26);
-        Assert::same(\count(StorageContract::manageableScenarios()), 10);
+        Assert::same(\count(StorageContract::scenarios()), 28);
+        Assert::same(\count(StorageContract::manageableScenarios()), 11);
     }
 
     public function theStorageReadsTheClockOfTheScenario(): void

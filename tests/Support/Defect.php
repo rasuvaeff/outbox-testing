@@ -84,4 +84,9 @@ enum Defect
     case DeleteByAggregateIgnoresTypes;
     case DeleteByAggregateEmptyDeletesAll;
     case DeleteByAggregateKeepsClaimed;
+    case IdsIgnoreCase;
+    case FindTypesIgnoreCase;
+    case ClaimTypesIgnoreCase;
+    case DeleteByAggregateIgnoresCase;
+    case DeleteByAggregateTypesIgnoreCase;
 }
