@@ -10,7 +10,7 @@ composer require --dev rasuvaeff/outbox-testing
 
 ## Rules
 
-- Namespace `Rasuvaeff\OutboxTesting`. Requires `rasuvaeff/outbox` ^0.1 and
+- Namespace `Rasuvaeff\OutboxTesting`. Requires `rasuvaeff/outbox` ^1.0 and
   `psr/clock`. No test framework dependency.
 - `StorageContract::scenarios()`: 32 checks of `StorageInterface`, keyed by name.
 - `StorageContract::manageableScenarios()`: 11 checks of

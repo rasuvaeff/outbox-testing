@@ -19,7 +19,7 @@ test framework is required.
 ## Requirements
 
 - PHP 8.3+
-- `rasuvaeff/outbox` ^0.1
+- `rasuvaeff/outbox` ^1.0
 - `psr/clock` ^1.0
 
 ## Installation
